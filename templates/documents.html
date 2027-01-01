@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<h2>Your documents</h2>
+<p>Add the files you study from. Click a file name to read it here. The Assistant answers only from these files, and only for your account.</p>
+
+<form class="card" method="post" action="{{ url_for('upload_documents') }}" enctype="multipart/form-data">
+  <label for="files">Choose files</label>
+  <input id="files" name="files" type="file" multiple required>
+  <p class="hint">PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), HTML, Markdown, plain text, code, CSV... anything that holds readable text. Scanned images are not read.</p>
+  <button type="submit">Upload</button>
+</form>
+
+{% if docs %}
+<section class="card" {% if busy %}data-refresh="3000"{% endif %}>
+  <table>
+    <thead><tr><th>File</th><th>Status</th><th>Content</th><th class="added">Added</th><th></th></tr></thead>
+    <tbody>
+    {% for d in docs %}
+      <tr>
+        <td>{% if d.status == 'ready' %}<button type="button" class="linklike doc-open" data-url="{{ url_for('document_content', doc_id=d.id) }}" title="Read this document">{{ d.filename }}</button>{% else %}{{ d.filename }}{% endif %}<br><span class="hint">{{ d.size_bytes|size }}</span></td>
+        <td>
+          {% if d.status == 'ready' %}<span class="badge ok">Ready</span>
+          {% elif d.status == 'processing' %}<span class="badge">Reading...</span>
+          {% else %}<span class="badge bad">Failed</span><br><span class="hint">{{ d.error }}</span>{% endif %}
+        </td>
+        <td>{% if d.status == 'ready' %}{{ d.n_pages }} page{{ '' if d.n_pages == 1 else 's' }}, {{ d.n_chunks }} passages{% endif %}</td>
+        <td class="added">{{ d.up.strftime('%d %b %Y') }}</td>
+        <td class="row-actions">
+          <a href="{{ url_for('download_document', doc_id=d.id) }}">Download</a>
+          <form method="post" action="{{ url_for('delete_document', doc_id=d.id) }}" data-confirm="Delete this document and forget it?">
+            <button type="submit" class="ghost danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% else %}
+<p class="empty">No documents yet.</p>
+{% endif %}
+
+<dialog id="doc-dialog" class="modal wide">
+  <div class="modal-in doc-in">
+    <div class="doc-top">
+      <h3 id="doc-title">Document</h3>
+      <button type="button" class="ghost" data-close>Close</button>
+    </div>
+    <div class="doc-tools">
+      <input id="doc-find" type="search" placeholder="Find in this document..." aria-label="Find in this document" autocomplete="off">
+      <span class="hint" id="doc-count"></span>
+      <button type="button" class="ghost" id="doc-original" hidden>Show original PDF</button>
+    </div>
+    <div class="doc-body" id="doc-body" tabindex="0"></div>
+    <iframe id="doc-frame" class="doc-frame" title="Original PDF" hidden></iframe>
+  </div>
+</dialog>
+{% endblock %}

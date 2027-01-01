@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h2>Scenery</h2>
+<p>Pick a whimsical CSS-drawn scene, or add your own wallpaper. Your uploaded pictures stay private to your account.</p>
+
+<form method="post" action="{{ url_for('set_background') }}" class="card">
+  <div class="swatches">
+    {% for key, label in presets.items() %}
+    <button type="submit" name="choice" value="{{ key }}" class="swatch bg-{{ key }}{{ ' picked' if g.user.background == key or (key == 'garden' and not g.user.background) }}" aria-label="{{ label }}" title="{{ label }}"><span>{{ label }}</span></button>
+    {% endfor %}
+    {% for b in own %}
+    <button type="submit" name="choice" value="own:{{ b.id }}" class="swatch own{{ ' picked' if g.user.background == 'own:' ~ b.id }}" style="background-image:url('{{ url_for('background_image', bg_id=b.id) }}')" aria-label="Your picture {{ loop.index }}" title="Your picture {{ loop.index }}"><span>Yours {{ loop.index }}</span></button>
+    {% endfor %}
+  </div>
+</form>
+
+<form class="card" method="post" action="{{ url_for('upload_background') }}" enctype="multipart/form-data">
+  <label for="image">Add your own picture</label>
+  <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
+  <p class="hint">PNG, JPG, WebP or GIF, up to 6 MB, {{ max_own }} pictures at most. A wide picture (1920 x 1080 or bigger) looks best. Use pictures you are allowed to use.</p>
+  <button type="submit">Upload and use it</button>
+</form>
+
+{% if own %}
+<div class="card">
+  <h4>Your pictures</h4>
+  <div class="row-actions wrap">
+    {% for b in own %}
+    <form method="post" action="{{ url_for('delete_background', bg_id=b.id) }}" data-confirm="Delete this picture?">
+      <button type="submit" class="ghost danger">Delete Yours {{ loop.index }}</button>
+    </form>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<h2>Account</h2>
+<section class="card">
+  <p>Name: <strong>{{ g.user.shown_name }}</strong> (<a href="{{ url_for('profile_page') }}">edit profile</a>)<br>
+     Username: <strong>{{ g.user.username }}</strong><br>
+     E-mail: <strong>{{ g.user.email or 'none (older account)' }}</strong>{% if g.user.email %} <span class="badge ok">confirmed</span>{% endif %}<br>
+     Linked: {% if linked.google %}Google {% endif %}{% if linked.discord %}Discord {% endif %}{% if linked.has_password %}password{% endif %}
+     {% if not linked.google and not linked.discord and not linked.has_password %}none{% endif %}</p>
+</section>
+{% endblock %}

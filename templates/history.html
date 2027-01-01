@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<h2>Your history</h2>
+
+<section class="tiles">
+  <div class="card tile"><b>{{ o.today_n }}</b><span>sessions today</span></div>
+  <div class="card tile"><b>{{ o.week_n }}</b><span>this week<br>({{ o.week_minutes }} min)</span></div>
+  <div class="card tile"><b>{{ o.total_n }}</b><span>sessions in total<br>({{ (o.total_minutes / 60)|round(1) }} h)</span></div>
+  <div class="card tile"><b>{{ o.streak }}</b><span>day streak<br>(best day: {{ o.best_day }})</span></div>
+</section>
+
+<h3>The garden</h3>
+<section class="card garden">
+  <div class="garden-bar">
+    <div class="tabs" role="tablist">
+      <a role="tab" class="tab{{ ' on' if view == 'week' }}" aria-selected="{{ 'true' if view == 'week' else 'false' }}" href="{{ url_for('history', view='week') }}">Week</a>
+      <a role="tab" class="tab{{ ' on' if view == 'month' }}" aria-selected="{{ 'true' if view == 'month' else 'false' }}" href="{{ url_for('history', view='month') }}">Month</a>
+    </div>
+    <div class="pager">
+      {% if view == 'week' %}
+        <a class="pg" href="{{ url_for('history', view='week', w=garden.prev) }}" aria-label="Previous week">&#8249;</a>
+        <b>{{ garden.title }}</b>
+        {% if garden.next is not none %}<a class="pg" href="{{ url_for('history', view='week', w=garden.next) }}" aria-label="Next week">&#8250;</a>{% else %}<span class="pg off">&#8250;</span>{% endif %}
+      {% else %}
+        {% if garden.prev %}<a class="pg" href="{{ url_for('history', view='month', m=garden.prev) }}" aria-label="Previous month">&#8249;</a>{% else %}<span class="pg off">&#8249;</span>{% endif %}
+        <b>{{ garden.title }}</b>
+        {% if garden.next %}<a class="pg" href="{{ url_for('history', view='month', m=garden.next) }}" aria-label="Next month">&#8250;</a>{% else %}<span class="pg off">&#8250;</span>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if view == 'week' %}
+  <svg class="wk" viewBox="0 0 {{ garden.W }} {{ garden.H }}" role="img"
+       aria-label="Focus minutes for each day of the week {{ garden.title }}">
+    <defs>
+      <linearGradient id="wkfill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="rgb(224,217,136)" stop-opacity="0.55"/>
+        <stop offset="1" stop-color="rgb(31,97,66)" stop-opacity="0.04"/>
+      </linearGradient>
+    </defs>
+    {% for t in garden.ticks %}
+    <line class="wk-grid" x1="{{ garden.left }}" x2="{{ garden.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
+    <text class="wk-tick" x="{{ garden.left - 8 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.label }}</text>
+    {% endfor %}
+    {% if garden.area %}<path class="wk-area" d="{{ garden.area }}"/>{% endif %}
+    {% if garden.line %}<path class="wk-line" d="{{ garden.line }}"/>{% endif %}
+    {% for p in garden.points %}
+    <g class="wk-day{{ ' future' if p.future }}{{ ' today' if p.today }}">
+      <title>{{ p.date.strftime('%A %d %B') }}: {{ p.minutes }} min of focus, {{ p.n }} session{{ '' if p.n == 1 else 's' }}{{ ' (daily goal reached)' if p.goal_met }}</title>
+      {% if not p.future %}
+        <circle class="wk-dot{{ ' goal' if p.goal_met }}" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ 7 if p.goal_met else 5 }}"/>
+        {% if p.minutes %}<text class="wk-val" x="{{ p.x }}" y="{{ p.y - 13 }}" text-anchor="middle">{{ p.minutes }}</text>{% endif %}
+      {% endif %}
+      <text class="wk-label" x="{{ p.x }}" y="{{ garden.base + 22 }}" text-anchor="middle">{{ p.label }}</text>
+      <text class="wk-sub" x="{{ p.x }}" y="{{ garden.base + 38 }}" text-anchor="middle">{{ p.day }}</text>
+    </g>
+    {% endfor %}
+  </svg>
+  <p class="garden-sum">
+    <span><b>{{ garden.total }}</b> min this week</span>
+    <span><b>{{ garden.avg }}</b> min a day on average</span>
+    {% if garden.best %}<span>best day: <b>{{ garden.best.date.strftime('%A') }}</b> ({{ garden.best.minutes }} min)</span>{% endif %}
+    <span><b>{{ garden.goal_days }}</b> day{{ '' if garden.goal_days == 1 else 's' }} with the daily goal reached</span>
+  </p>
+  {% if not garden.any %}<p class="hint">Nothing was grown this week yet. Finish a focus session and it shows up here.</p>{% endif %}
+  <p class="hint">The line shows focus minutes for each day. A bigger glowing dot means you reached your daily goal of sessions.</p>
+
+  {% else %}
+  <div class="month" role="img" aria-label="Completed sessions for each day of {{ garden.title }}">
+    {% for d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}<span class="mh">{{ d }}</span>{% endfor %}
+    {% for c in garden.cells %}
+      {% if c %}
+      <span class="mcell">
+        <span class="cell l{{ c.level }}{{ ' future' if c.future }}{{ ' today' if c.today }}"
+              title="{{ c.date.strftime('%a %d %b') }}: {{ c.n }} session{{ '' if c.n == 1 else 's' }}, {{ c.minutes }} min"></span>
+        <i>{{ c.day }}</i>
+      </span>
+      {% else %}<span class="mcell empty"></span>{% endif %}
+    {% endfor %}
+  </div>
+  <p class="garden-sum">
+    <span><b>{{ garden.total_n }}</b> session{{ '' if garden.total_n == 1 else 's' }} ({{ garden.total_minutes }} min)</span>
+    <span><b>{{ garden.active }}</b> active day{{ '' if garden.active == 1 else 's' }}</span>
+    {% if garden.best %}<span>busiest: <b>{{ garden.best.date.strftime('%-d %B') }}</b> ({{ garden.best.n }} sessions)</span>{% endif %}
+  </p>
+  <p class="hint">A darker leaf means more completed sessions that day.</p>
+  {% endif %}
+</section>
+
+<h3>Every session</h3>
+{% for day in days %}
+<section class="card">
+  <h4>{{ day.date.strftime('%A %d %B %Y') }}</h4>
+  <table>
+    <thead><tr><th>Time</th><th>Task</th><th>Type</th><th>Length</th><th>Result</th></tr></thead>
+    <tbody>
+    {% for r in day.rows %}
+      <tr>
+        <td>{{ r.s.strftime('%H:%M') }}–{{ r.e.strftime('%H:%M') }}</td>
+        <td>{{ r.task_title }}</td>
+        <td>{{ 'Focus' if r.kind == 'focus' else 'Break' }}</td>
+        <td>{{ r.actual_sec|dur }}</td>
+        <td>
+          {% if r.completed %}<span class="badge ok">Completed</span>
+          {% else %}<span class="badge">{{ 'Stopped' if r.kind == 'focus' else 'Skipped' }}</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% else %}
+<p class="empty">No sessions yet. Start a task on the Focus page and your sessions will appear here.</p>
+{% endfor %}
+{% endblock %}

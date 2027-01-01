@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Rooms{% endblock %}
+{% block content %}
+<div class="garden-bar">
+  <div>
+    <h2>Your rooms</h2>
+    <p>Study together, chat, or watch a video in sync.</p>
+  </div>
+  <button type="button" data-open="room-dialog">Create a room</button>
+</div>
+
+{% if rooms %}
+<div class="room-grid">
+  {% for room in rooms %}
+  <a class="room-card" href="{{ url_for('room_page', room_id=room.id) }}">
+    <span class="room-icon" style="--h: {{ (room.id * 67) % 360 }}">{{ room.name[:1]|upper }}</span>
+    <span class="room-card-body">
+      <b>{{ room.name }}</b>
+      <small>Hosted by {{ room.owner }} · {{ room.members }} member{{ '' if room.members == 1 else 's' }} · {{ room.online }} online</small>
+    </span>
+    <span class="room-enter">Enter</span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card">
+  <h3>No rooms yet</h3>
+  <p>Create a room, then invite people with its private link.</p>
+</section>
+{% endif %}
+
+<dialog id="room-dialog" class="modal">
+  <div class="modal-in">
+    <h3>Create a room</h3>
+    <form method="post" action="{{ url_for('create_room') }}">
+      <label for="room-name">Room name</label>
+      <input id="room-name" name="name" maxlength="60" placeholder="Study room" required autofocus>
+      <div class="modal-actions">
+        <button type="button" class="ghost" data-close>Cancel</button>
+        <button type="submit">Create room</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endblock %}

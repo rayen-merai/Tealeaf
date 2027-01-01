@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ app_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Storybook fonts (free, from Google Fonts). If you own "The Whimsical 2", see static/fonts/README.txt -->
+  <link href="https://fonts.googleapis.com/css2?family=Eagle+Lake&family=Henny+Penny&family=Fondamento:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-{{ bg_class }}{% block bodyclass %}{% endblock %}" data-app="{{ app_name }}"
+      {% if bg_own %}style="--bg-image: url('{{ url_for('background_image', bg_id=bg_own) }}')"{% endif %}>
+<div class="fireflies" aria-hidden="true">
+  {% for i in range(14) %}<i style="--x:{{ (i * 53 + 11) % 97 }}vw;--y:{{ (i * 29 + 7) % 90 }}vh;--d:{{ 7 + (i * 5) % 9 }}s;--s:{{ 3 + (i % 4) }}px;--o:{{ (i * 0.37) % 4 }}s"></i>{% endfor %}
+</div>
+<div class="garden-decor" aria-hidden="true">
+  <img class="garden-leaf leaf-one" src="{{ url_for('static', filename='leaf.svg') }}" alt="">
+  <img class="garden-leaf leaf-two" src="{{ url_for('static', filename='leaf.svg') }}" alt="">
+  <img class="garden-mushroom" src="{{ url_for('static', filename='mushroom.svg') }}" alt="">
+</div>
+<div class="container{% if not g.user %} solo{% endif %}{% if request.endpoint == 'assistant' %} chatbot-header{% endif %}">
+
+  <div class="main-column">
+    <header class="page-head">
+      <h1>{{ app_name }}</h1>
+      <p class="tagline">a quiet garden for focus</p>
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <p class="flash {{ category }}">{{ message }}</p>
+        {% endfor %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  {% if g.user %}
+  {% from "_avatar.html" import avatar %}
+  {% set page = request.endpoint %}
+  <aside class="sidebar left">
+    <nav id="menu">
+      <div class="menu-group">
+        <h3 class="submenu">Work</h3>
+        <ul>
+          <li><a href="{{ url_for('focus') }}" class="{{ 'on' if page == 'focus' }}">Focus</a></li>
+          <li><a href="{{ url_for('history') }}" class="{{ 'on' if page == 'history' }}">History</a></li>
+        </ul>
+      </div>
+      <div class="menu-group">
+        <h3 class="submenu">Together</h3>
+        <ul>
+          <li><a href="{{ url_for('rooms_page') }}" class="{{ 'on' if page in ('rooms_page', 'room_page') }}">Rooms</a></li>
+        </ul>
+      </div>
+      <div class="menu-group">
+        <h3 class="submenu">Library</h3>
+        <ul>
+          <li><a href="{{ url_for('documents_page') }}" class="{{ 'on' if page == 'documents_page' }}">Documents</a></li>
+          <li><a href="{{ url_for('assistant') }}" class="{{ 'on' if page == 'assistant' }}">Assistant</a></li>
+        </ul>
+      </div>
+      <div class="menu-group menu-account">
+        <h3 class="submenu">Account</h3>
+        <ul>
+          <li class="who">
+            <a class="me" href="{{ url_for('public_profile', username=g.user.username) }}" title="View your public profile">
+              {{ avatar(g.user.id, g.user.shown_name, g.user.avatar_ver, 'md') }}
+              <span class="me-names"><b>{{ g.user.shown_name }}</b><small>@{{ g.user.username }}</small></span>
+            </a>
+          </li>
+          <li><a href="{{ url_for('profile_page') }}" class="{{ 'on' if page == 'profile_page' }}">Profile</a></li>
+          <li><a href="{{ url_for('settings_page') }}" class="{{ 'on' if page == 'settings_page' }}">Settings</a></li>
+          <li>
+            <form method="post" action="{{ url_for('logout') }}"><button class="linklike" type="submit">Log out</button></form>
+          </li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  {% if page == 'focus' %}
+  {% set s = side() %}
+  <aside class="sidebar right">
+    <h3>Today</h3>
+    <div class="seeds" title="Sessions completed today">
+      {% for i in range(s.goal) %}<span class="seed {{ 'on' if i < s.sessions }}"></span>{% endfor %}
+    </div>
+    <p>{{ s.sessions }} of {{ s.goal }} sessions<br>{{ s.minutes }} min of focus<br>
+       Streak: {{ s.streak }} day{{ '' if s.streak == 1 else 's' }}
+       {% if s.goal_met %}<br><em>Goal reached. Well tended.</em>{% endif %}</p>
+    <form method="post" action="{{ url_for('set_goal') }}" class="inline">
+      <input type="hidden" name="back" value="{{ request.path }}">
+      <label for="goal">Daily goal</label>
+      <input id="goal" type="number" name="goal" min="1" max="24" value="{{ s.goal }}">
+      <button type="submit">Save</button>
+    </form>
+    <hr>
+    <h3>Notes</h3>
+    <textarea id="notes" rows="6" placeholder="Anything you want to keep in sight..." data-save="{{ url_for('save_notes') }}">{{ g.user.notes }}</textarea>
+    <p class="hint" id="notes-state">Saved automatically.</p>
+    <hr>
+    <h3>Sound</h3>
+    <label class="check"><input type="checkbox" id="beep"> Soft bell when a session ends</label>
+  </aside>
+  {% endif %}
+  {% endif %}
+
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

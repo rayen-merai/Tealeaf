@@ -1,0 +1,11 @@
+.git
+__pycache__
+*.pyc
+tests
+.vscode
+static/fonts
+static/vendor
+tests
+.dockerignore
+.env
+.env.example

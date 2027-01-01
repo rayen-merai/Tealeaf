@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Join a room{% endblock %}
+{% block content %}
+<section class="card auth">
+{% if room %}
+  <h2>You are invited</h2>
+  <p><strong>{{ room.owner }}</strong> invited you to the room <strong>{{ room.name }}</strong>.</p>
+  <form method="post"><button type="submit">Join the room</button></form>
+{% else %}
+  <h2>This link does not work</h2>
+  <p>The invite link is wrong or the owner created a new one. Ask for a fresh link.</p>
+  <p><a href="{{ url_for('rooms_page') }}">Go to your rooms</a></p>
+{% endif %}
+</section>
+{% endblock %}

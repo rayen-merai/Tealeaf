@@ -1,0 +1,4 @@
+{# A round profile picture, or the first letter of the name on a colour that belongs to that person. #}
+{% macro avatar(uid, name, ver, size='md') -%}
+<span class="av {{ size }}" style="--h: {{ (uid * 47) % 360 }}">{% if ver %}<img src="{{ avatar_for(uid, ver) }}" alt="" loading="lazy">{% else %}<span class="av-letter">{{ (name or '?')[:1]|upper }}</span>{% endif %}</span>
+{%- endmacro %}

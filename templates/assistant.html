@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Assistant{% endblock %}
+{% block bodyclass %} assistant-page{% endblock %}
+{% block content %}
+<div class="assistant-layout">
+  <div class="assistant-intro">
+<h2>Ask the assistant</h2>
+<p>Ask general questions, ask about your files, or talk things through when you are feeling low. File-based answers use relevant passages and cite the file and page. Your conversation is saved to your account.</p>
+
+{% if n_ready == 0 %}
+<p class="hint">No ready documents yet. General questions still work; <a href="{{ url_for('documents_page') }}">upload files</a> for document-based answers.</p>
+{% endif %}
+  </div>
+
+<section class="chat" id="chat" data-url="{{ url_for('chat') }}">
+  {% for m in messages %}
+  <div class="msg {{ m.role }}">
+    <div class="who">{{ 'You' if m.role == 'user' else 'Assistant' }}</div>
+    <div class="text">{{ m.content }}</div>
+    {% if m.role == 'assistant' and m.sources %}
+    <details>
+      <summary>Sources ({{ m.sources|length }})</summary>
+      {% for s in m.sources %}
+      <div class="src">
+        <div class="src-head"><strong>{{ s.source }}</strong><span>page {{ s.page }}</span></div>
+        <div class="match"><i style="width: {{ (s.match * 100)|round|int }}%"></i></div>
+        <p>{{ s.text }}</p>
+      </div>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% if not messages %}
+  <p class="empty" id="chat-empty">Ask a first question below.</p>
+  {% endif %}
+</section>
+
+  <div class="assistant-composer">
+<form id="chat-form" class="card chat-form">
+  <label for="q" class="sr">Your question</label>
+  <textarea id="q" rows="2" maxlength="2000" placeholder="Ask anything, or ask about your documents" required></textarea>
+  <div class="chat-buttons">
+    <label class="doc-search-toggle" for="use-documents">
+      <input id="use-documents" type="checkbox">
+      Search my uploaded documents for this message
+    </label>
+    <button type="submit" id="send">Send</button>
+  </div>
+</form>
+
+{% if messages %}
+<form class="assistant-clear" method="post" action="{{ url_for('clear_chat') }}" data-confirm="Delete the whole conversation?">
+  <button type="submit" class="ghost danger">Clear conversation</button>
+</form>
+{% endif %}
+  </div>
+</div>
+{% endblock %}

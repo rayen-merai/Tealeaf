@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% from "_avatar.html" import avatar %}
+{% block title %}{{ room.name }}{% endblock %}
+{% block bodyclass %} room-page{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='room.css') }}">{% endblock %}
+{% block content %}
+<div class="tv" id="room-app" data-side="open" data-tab="chat">
+
+  <!-- the theater: top bar, the big screen, the people strip, the controls. Nothing here needs scrolling. -->
+  <section class="tv-main">
+    <header class="tv-top">
+      <h2 title="{{ room.name }}">{{ room.name }}</h2>
+      <span class="tv-here" id="online-count">1 here now</span>
+      <nav class="tv-rooms" aria-label="Your rooms">
+        {% for r in my_rooms %}
+        <a class="room-icon sm{{ ' on' if r.id == room.id }}" style="--h: {{ (r.id * 67) % 360 }}" href="{{ url_for('room_page', room_id=r.id) }}" title="{{ r.name }}">{{ r.name[:1]|upper }}</a>
+        {% endfor %}
+        <a class="room-icon sm add" href="{{ url_for('rooms_page') }}" title="All rooms">+</a>
+      </nav>
+      <span class="tv-spacer"></span>
+      <button type="button" class="tv-pill" data-open="invite-dialog">Invite</button>
+      <details class="r-menu">
+        <summary aria-label="Room options">&#8943;</summary>
+        <div class="r-menu-pop">
+          {% if is_owner %}
+          <form method="post" action="{{ url_for('rotate_invite', room_id=room.id) }}" data-confirm="Make a new link? The old one will stop working."><button class="ghost" type="submit">New invite link</button></form>
+          <form method="post" action="{{ url_for('delete_room', room_id=room.id) }}" data-confirm="Delete this room and its chat for everyone?"><button class="ghost danger" type="submit">Delete room</button></form>
+          {% else %}
+          <form method="post" action="{{ url_for('leave_room_page', room_id=room.id) }}" data-confirm="Leave this room?"><button class="ghost danger" type="submit">Leave room</button></form>
+          {% endif %}
+        </div>
+      </details>
+      <button type="button" class="tv-pill icon" id="side-toggle" aria-expanded="true" title="Show or hide chat">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></svg><span class="sr">Chat</span><i class="ch-dot" hidden></i>
+      </button>
+    </header>
+
+    <div class="theater" id="r-main" data-view="watch">
+      <div class="tabs-float">
+        <button type="button" class="channel on" data-view="watch"><span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></svg></span><span>Video</span><i class="ch-dot" hidden></i></button>
+        <button type="button" class="channel" data-view="voice"><span class="ch-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span>Screens and cameras</span><i class="ch-dot" hidden></i></button>
+      </div>
+
+      <div class="panel panel-yt">
+        <form id="yt-form" class="yt-form">
+          <input id="yt-url" placeholder="Paste a YouTube link and watch it together" aria-label="YouTube link" autocomplete="off">
+          <button type="submit">Play for everyone</button>
+        </form>
+        <div class="yt-frame" id="yt-frame" hidden><div id="yt-player"></div></div>
+        <div class="yt-empty" id="yt-empty"><p><b>The screen is dark.</b></p><p class="hint">Paste a YouTube link above. Everyone in the room sees the same moment.</p></div>
+        <p class="hint yt-note" id="yt-note">Nobody is watching anything yet. Everyone in the room can play, pause and skip.</p>
+      </div>
+
+      <div class="panel panel-stage">
+        <div class="stage" id="stage" hidden></div>
+        <div class="stage-empty" id="stage-empty">
+          <p><b>No screens or cameras yet.</b></p>
+          <p class="hint">Use the round buttons below. Voice, video and screen share go straight between browsers.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- people bubbles: who is in the call, and what they have switched on -->
+    <div class="strip">
+      <div class="lounge" id="people"><span class="hint">Connecting...</span></div>
+    </div>
+
+    <footer class="controls">
+      <p class="hint" id="call-note">Everyone who has this room open is here with you.</p>
+      <span class="ctl-btns">
+        <button type="button" id="btn-mic" class="tog" aria-pressed="false" title="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="sr">Microphone</span></button>
+        <button type="button" id="btn-cam" class="tog" aria-pressed="false" title="Camera"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 10.5l6-3v9l-6-3"/></svg><span class="sr">Camera</span></button>
+        <button type="button" id="btn-screen" class="tog" aria-pressed="false" title="Share screen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="sr">Share screen</span></button>
+      </span>
+    </footer>
+  </section>
+
+  <!-- side panel, like TwoSeven: chat and people, can be hidden for a bigger screen -->
+  <aside class="tv-side">
+    <div class="side-head">
+      <button type="button" class="side-tab on" data-side="chat">Chat<i class="ch-dot" hidden></i></button>
+      <button type="button" class="side-tab" data-side="people">People<i class="ch-dot" hidden></i></button>
+      <button type="button" class="side-x" id="side-close" aria-label="Hide chat">&#10005;</button>
+    </div>
+    <div class="side-body">
+      <div class="side-panel side-chat">
+        <div class="room-msgs" id="room-msgs">
+          {% for m in messages %}
+          <div class="rmsg">{{ avatar(m.user_id, m.name, m.avatar_ver, 'sm') }}<div class="rmsg-body"><b>{{ m.name }}</b> <span>{{ m.content }}</span></div></div>
+          {% endfor %}
+        </div>
+        <form id="room-form" class="room-form">
+          <input id="room-input" maxlength="1000" placeholder="Say something kind..." aria-label="Message" autocomplete="off">
+          <button type="submit">Send</button>
+        </form>
+      </div>
+      <div class="side-panel side-people">
+        <p class="ch-title" id="members-count">Members &mdash; {{ roster|length }}</p>
+        <ul class="roster" id="roster">
+          {% for p in roster %}
+          <li data-uid="{{ p.id }}">
+            <a class="who-link" href="{{ url_for('public_profile', username=p.username) }}" target="_blank" rel="noopener" title="Open profile">
+              <span class="av-wrap">{{ avatar(p.id, p.name, p.avatar_ver, 'sm') }}<i class="status"></i></span>
+              <span class="who-names"><b>{{ p.name }}</b><small>@{{ p.username }}{% if p.is_owner %} · owner{% endif %}</small></span>
+            </a>
+            {% if is_owner and not p.is_owner %}
+            <form method="post" action="{{ url_for('remove_member', room_id=room.id, user_id=p.id) }}" data-confirm="Remove {{ p.name }} from this room?"><button class="ghost danger tiny" type="submit" title="Remove {{ p.name }}">&#10005;<span class="sr"> Remove {{ p.name }}</span></button></form>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<dialog id="invite-dialog" class="modal">
+  <div class="modal-in">
+    <h3>Invite people</h3>
+    <p>Send this link. Anyone who opens it while logged in can join "{{ room.name }}".</p>
+    <label for="invite-url">Invite link</label>
+    <div class="invite-row">
+      <input id="invite-url" value="{{ invite }}" readonly>
+      <button type="button" id="copy-invite">Copy</button>
+    </div>
+    <div class="modal-actions"><button type="button" class="ghost" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<script id="room-config" type="application/json">{{ cfg|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}"></script>
+<script src="{{ url_for('static', filename='room.js') }}"></script>
+{% endblock %}

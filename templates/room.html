@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ room.name }}{% endblock %}
+{% block bodyclass %} room-page{% endblock %}
+{% block content %}
+<section class="card room-head">
+  <div>
+    <h2>{{ room.name }}</h2>
+    <p class="meta">Owner: {{ room.owner }}</p>
+  </div>
+  <div class="invite">
+    <label for="invite-url">Invite link</label>
+    <div class="invite-row">
+      <input id="invite-url" value="{{ invite }}" readonly>
+      <button type="button" id="copy-invite">Copy</button>
+    </div>
+    <div class="room-actions">
+      {% if is_owner %}
+      <form method="post" action="{{ url_for('rotate_invite', room_id=room.id) }}" data-confirm="Make a new link? The old one will stop working."><button class="ghost" type="submit">New link</button></form>
+      <form method="post" action="{{ url_for('delete_room', room_id=room.id) }}" data-confirm="Delete this room and its chat for everyone?"><button class="ghost danger" type="submit">Delete room</button></form>
+      {% else %}
+      <form method="post" action="{{ url_for('leave_room_page', room_id=room.id) }}" data-confirm="Leave this room?"><button class="ghost danger" type="submit">Leave room</button></form>
+      {% endif %}
+    </div>
+    {% if is_owner and members %}
+    <details class="members">
+      <summary>Members ({{ members|length }})</summary>
+      <ul>
+        {% for m in members %}
+        <li>{{ m.username }}
+          <form method="post" action="{{ url_for('remove_member', room_id=room.id, user_id=m.id) }}" data-confirm="Remove {{ m.username }} from this room?"><button class="ghost danger" type="submit">Remove</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card callbar">
+  <div class="people" id="people"><span class="hint">Connecting...</span></div>
+  <div class="calls">
+    <button type="button" id="btn-mic" class="toggle" aria-pressed="false"><span class="dot"></span>Microphone</button>
+    <button type="button" id="btn-cam" class="toggle" aria-pressed="false"><span class="dot"></span>Camera</button>
+    <button type="button" id="btn-screen" class="toggle" aria-pressed="false"><span class="dot"></span>Share screen</button>
+  </div>
+  <p class="hint" id="call-note">Voice, video and screen share go straight between your browsers. Your browser will ask for permission.</p>
+</section>
+
+<section class="stage" id="stage" hidden></section>
+
+<div class="room-cols">
+  <section class="card yt">
+    <h3>Watch together</h3>
+    <form id="yt-form" class="yt-form">
+      <input id="yt-url" placeholder="Paste a YouTube link" aria-label="YouTube link" autocomplete="off">
+      <button type="submit">Play for everyone</button>
+    </form>
+    <div class="yt-frame" id="yt-frame" hidden><div id="yt-player"></div></div>
+    <p class="hint" id="yt-note">Nobody is watching anything yet. Everyone in the room can play, pause and skip.</p>
+  </section>
+
+  <section class="card roomchat">
+    <h3>Room chat</h3>
+    <div class="room-msgs" id="room-msgs">
+      {% for m in messages %}
+      <div class="rmsg"><b>{{ m.name }}</b> <span>{{ m.content }}</span></div>
+      {% endfor %}
+    </div>
+    <form id="room-form" class="room-form">
+      <input id="room-input" maxlength="1000" placeholder="Say something kind..." aria-label="Message" autocomplete="off">
+      <button type="submit">Send</button>
+    </form>
+  </section>
+</div>
+
+<script id="room-config" type="application/json">{{ cfg|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}"></script>
+<script src="{{ url_for('static', filename='room.js') }}"></script>
+{% endblock %}

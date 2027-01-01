@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Focus{% endblock %}
+{% block content %}
+
+<section class="clockbox">
+  <div class="bigclock" id="bigclock">--:--<span class="sec">:--</span></div>
+  <div class="bigdate" id="bigdate">&nbsp;</div>
+</section>
+
+{% if active %}
+<section class="card now {{ active.phase }}">
+  <div class="ring" id="ring" data-remaining="{{ active.remaining }}" data-total="{{ active.planned }}"
+       data-phase="{{ active.phase }}"
+       style="--p: {{ ((1 - active.remaining / active.planned) * 100)|round(1) }}">
+    <div class="ring-in">
+      <div class="count" id="count">{{ active.remaining|mmss }}</div>
+      <div class="phase">{{ 'Focus' if active.phase == 'focus' else 'Break' }}</div>
+    </div>
+  </div>
+  <div class="now-info">
+    <h3>{{ active.title }}</h3>
+    {% if active.phase == 'focus' %}
+      <p>Session {{ active.sessions_done + 1 }} of {{ active.sessions_total }}<br>{{ active.focus_min }} min focus</p>
+    {% else %}
+      <p>Break after session {{ active.sessions_done }} of {{ active.sessions_total }}<br>{{ active.break_min }} min, then press Start for the next one</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('task_action', task_id=active.id, action='stop') }}">
+      <button type="submit" class="ghost">{{ 'Stop session' if active.phase == 'focus' else 'Skip break' }}</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+<p class="plant-row"><button type="button" class="big" data-open="task-dialog">Plant a new task</button></p>
+
+<dialog id="task-dialog" class="modal">
+  <form class="modal-in" method="post" action="{{ url_for('create_task') }}">
+    <h3>Plant a new task</h3>
+    <label for="title">What are you working on?</label>
+    <input id="title" name="title" maxlength="200" placeholder="e.g. Revise chapter 3" required>
+    <div class="grid3">
+      <div>
+        <label for="sessions">Sessions</label>
+        <input id="sessions" name="sessions" type="number" min="1" max="12" value="4">
+      </div>
+      <div>
+        <label for="focus_min">Session (min)</label>
+        <input id="focus_min" name="focus_min" type="number" min="1" max="180" value="25">
+      </div>
+      <div>
+        <label for="break_min">Break (min)</label>
+        <input id="break_min" name="break_min" type="number" min="1" max="60" value="5">
+      </div>
+    </div>
+    <p class="hint">Default is the classic 25 minutes of focus and a 5 minute break.</p>
+    <div class="modal-actions">
+      <button type="button" class="ghost" data-close>Cancel</button>
+      <button type="submit">Plant task</button>
+    </div>
+  </form>
+</dialog>
+
+<h2>To do</h2>
+{% for t in todo %}
+<article class="card task {{ t.phase }}">
+  <div class="task-main">
+    <h3>{{ t.title }}</h3>
+    <p class="meta">{{ t.sessions_total }} session{{ '' if t.sessions_total == 1 else 's' }}
+       · {{ t.focus_min }} min focus · {{ t.break_min }} min break</p>
+    <div class="seeds">
+      {% for i in range(t.sessions_total) %}<span class="seed {{ 'on' if i < t.sessions_done }}"></span>{% endfor %}
+      <span class="hint">{{ t.sessions_done }}/{{ t.sessions_total }}</span>
+    </div>
+  </div>
+  <div class="task-actions">
+    {% if t.phase == 'idle' %}
+    <form method="post" action="{{ url_for('task_action', task_id=t.id, action='start') }}">
+      <button type="submit">{{ 'Start' if t.sessions_done == 0 else 'Next session' }}</button>
+    </form>
+    {% else %}
+    <span class="badge">{{ 'In focus' if t.phase == 'focus' else 'On break' }}</span>
+    {% endif %}
+    <form method="post" action="{{ url_for('task_action', task_id=t.id, action='delete') }}" data-confirm="Delete this task?">
+      <button type="submit" class="ghost danger">Delete</button>
+    </form>
+  </div>
+</article>
+{% else %}
+<p class="empty">Nothing planted yet. Press "Plant a new task" to begin.</p>
+{% endfor %}
+
+{% if finished %}
+<h2>Grown</h2>
+{% for t in finished %}
+<article class="card task grown">
+  <div class="task-main">
+    <h3>{{ t.title }}</h3>
+    <p class="meta">{{ t.sessions_total }} sessions of {{ t.focus_min }} min completed</p>
+    <div class="seeds">{% for i in range(t.sessions_total) %}<span class="seed on"></span>{% endfor %}</div>
+  </div>
+  <div class="task-actions">
+    <form method="post" action="{{ url_for('task_action', task_id=t.id, action='reset') }}">
+      <button type="submit" class="ghost">Plant again</button>
+    </form>
+    <form method="post" action="{{ url_for('task_action', task_id=t.id, action='delete') }}" data-confirm="Delete this task?">
+      <button type="submit" class="ghost danger">Delete</button>
+    </form>
+  </div>
+</article>
+{% endfor %}
+{% endif %}
+
+{% endblock %}

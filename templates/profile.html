@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_avatar.html" import avatar %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<h2>Your profile</h2>
+<p>This is how other people see you in rooms. Your e-mail is never shown.</p>
+
+<section class="card profile-top">
+  {{ avatar(g.user.id, g.user.shown_name, g.user.avatar_ver, 'xl') }}
+  <div class="profile-who">
+    <h3>{{ g.user.shown_name }}</h3>
+    <p class="meta">@{{ g.user.username }}</p>
+    {% if g.user.bio %}<p class="bio">{{ g.user.bio }}</p>{% else %}<p class="hint">No bio yet.</p>{% endif %}
+  </div>
+</section>
+<p><a class="btn" href="{{ url_for('public_profile', username=g.user.username) }}">View my public profile</a></p>
+
+<section class="card">
+  <h4>Profile picture</h4>
+  <form method="post" action="{{ url_for('upload_avatar') }}" enctype="multipart/form-data" class="avatar-form">
+    <input id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required aria-label="Profile picture">
+    <button type="submit">Upload</button>
+  </form>
+  <p class="hint">PNG, JPG, WebP or GIF, up to 2 MB. A square picture looks best. Only people who share a room with you can see it.</p>
+  {% if g.user.avatar_ver and g.user.avatar_ver > 0 %}
+  <form method="post" action="{{ url_for('delete_avatar') }}" data-confirm="Remove your profile picture?">
+    <button class="ghost danger" type="submit">Remove picture</button>
+  </form>
+  {% endif %}
+</section>
+
+<form class="card" method="post" action="{{ url_for('save_profile') }}">
+  <h4>About you</h4>
+  <label for="display_name">Display name <span class="hint">(what people see, any characters)</span></label>
+  <input id="display_name" name="display_name" maxlength="{{ max_name }}" value="{{ g.user.display_name or '' }}" placeholder="{{ g.user.username }}">
+  <label for="username">Username <span class="hint">(letters, numbers, . _ -)</span></label>
+  <input id="username" name="username" minlength="3" maxlength="30" value="{{ g.user.username }}" autocomplete="username" required>
+  <p class="hint">If you log in with your username, remember to use the new one after changing it.</p>
+  <label for="bio">Bio</label>
+  <textarea id="bio" name="bio" rows="4" maxlength="{{ max_bio }}" placeholder="A few words about you">{{ g.user.bio }}</textarea>
+  <p class="hint"><span id="bio-count">{{ g.user.bio|length }}</span> / {{ max_bio }}</p>
+  <button type="submit">Save profile</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var t = document.getElementById('bio'), c = document.getElementById('bio-count');
+    if (t && c) t.addEventListener('input', function () { c.textContent = t.value.length; });
+  })();
+</script>
+{% endblock %}

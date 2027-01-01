@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_avatar.html" import avatar %}
+{% block title %}{{ p.display_name or p.username }}{% endblock %}
+{% block content %}
+<section class="card profile-top">
+  {{ avatar(p.id, p.display_name or p.username, p.avatar_ver, 'xl') }}
+  <div class="profile-who">
+    <h2>{{ p.display_name or p.username }}</h2>
+    <p class="meta">@{{ p.username }} · here since {{ p.created_at.strftime('%B %Y') }}</p>
+    {% if p.bio %}<p class="bio">{{ p.bio }}</p>{% else %}<p class="hint">Nothing written here yet.</p>{% endif %}
+  </div>
+</section>
+{% if p.id == g.user.id %}<p><a class="btn" href="{{ url_for('profile_page') }}">Edit my profile</a></p>{% endif %}
+{% endblock %}
